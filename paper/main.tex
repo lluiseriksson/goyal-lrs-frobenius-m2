@@ -1,0 +1,576 @@
+\documentclass[11pt,a4paper]{amsart}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{hyperref}
+\usepackage{graphicx}
+\usepackage[margin=1in]{geometry}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue,
+  citecolor=blue,
+  urlcolor=blue
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Fq}{\mathbb{F}_q}
+\newcommand{\Fp}{\mathbb{F}_p}
+\newcommand{\GL}{\mathrm{GL}}
+\newcommand{\Hilb}{\mathrm{Hilb}}
+\newcommand{\Soc}{\mathrm{Soc}}
+\newcommand{\qbin}[2]{\genfrac{[}{]}{0pt}{}{#1}{#2}_{q,t}}
+
+\title[Parabolic Invariants Modulo $q^2$-Frobenius Powers]{Exact Bases, Hilbert Series, and Ring Structure for Parabolic Invariants Modulo $q^2$-Frobenius Powers}
+
+\author{Lluis Eriksson}
+\email{research@airr.science}
+\date{December 19, 2026}
+
+\subjclass[2020]{13A50, 05E05, 13A35, 20G40}
+\keywords{Modular invariant theory, Frobenius powers, finite general linear group, parabolic subgroups, Hilbert series, Gorenstein rings}
+
+\begin{document}
+
+\sloppy
+\begin{abstract}
+Let $q = p^e$ be a prime power, let $n \ge 1$ be an integer, and let $Q_2(n) = \Fq[x_1,\dots,x_n]/(x_1^{q^2},\dots,x_n^{q^2})$ carry the natural linear action of the general linear group $\GL_n(\Fq)$ and its lower-triangular block parabolic subgroups $P_\alpha$ indexed by compositions $\alpha = (\alpha_1,\dots,\alpha_\ell)$ of $n$. We resolve unconditionally, for all integers $n \ge 1$, all prime powers $q$, and all compositions $\alpha$ of $n$, both the $m = 2$ additive basis conjecture of Goyal (\emph{Comm.\ Algebra} 46, 2018) and the $m = 2$ case of the parabolic Hilbert series conjecture of Lewis, Reiner, and Stanton (\emph{Proc.\ Roy.\ Soc.\ Edinburgh Sect.\ A} 147, 2017). Our analytical proof proceeds in three self-contained steps: (1) a two-variable polynomial identity expressing each symmetric block polynomial $H_{2,k}(x,y)$ directly in terms of the Dickson-type translation invariant $x^{q^2-q} + (y^q - x^{q-1}y)^{q-1}$, yielding $B_m$-invariance of $H_{m,k}$ for every $m \ge 1$ and $0 \le k \le q$; (2) an elementary induction proof that $\mathcal{B}_n = \{a_n\} \cup \{Y_{a,b;k} : 0 \le a < b \le n,\ 0 \le k \le q\}$ is an $\Fq$-basis of the Borel invariants $Q_2(n)^{B_n}$, of dimension $1 + \binom{n+1}{2}(q+1)$; and (3) a direct $S_\alpha$-invariance filtration extracting Goyal's explicit basis $\mathcal{B}_\alpha = \{a_n\} \cup \{b_{r,k}\} \cup \{c_{r,s,k}\} \cup \{d_r\}$ of $Q_2(n)^{P_\alpha}$, with exact dimension $1 + \binom{\ell+1}{2}(q+1) + \#\{r \in \{1,\dots,\ell\} : \alpha_r \ge 2\}$ and exact Hilbert series equal to the Lewis, Reiner, and Stanton $(q,t)$-multinomial sum. As a corollary, we determine the complete multiplication table of $Q_2(n)^{\GL_n(\Fq)}$ for all $n \ge 1$ and all prime powers $q$, proving in particular that $Q_2(n)^{\GL_n(\Fq)}$ is Gorenstein if and only if $n = 1$. All analytical proofs in the main text are unconditional for all $(n,q,\alpha)$; Appendix~\ref{app:verification} separately documents finite exact $\Fq$-arithmetic checks (including non-prime $\mathbb{F}_4, \mathbb{F}_8, \mathbb{F}_9$), 60-digit \texttt{mpmath} checks of the $(q,t)$-Hilbert series, and a Pure-\texttt{Init} Lean~4.36.0 module formalizing 42 supporting arithmetic, degree, cardinality, symmetry-reduction, multiplication-threshold, and finite kernel-checked polynomial lemmas.
+\end{abstract}
+\fussy
+
+\maketitle
+
+\section{Introduction and Main Results}
+
+Let $q = p^e$ be a prime power ($p$ prime, $e \ge 1$), let $n \ge 1$, and let $S = \Fq[x_1,\dots,x_n]$ be the polynomial ring in $n$ variables with its standard grading $\deg(x_i) = 1$. For each integer $m \ge 1$, the iterated Frobenius power $\mathfrak{m}^{[q^m]} = (x_1^{q^m},\dots,x_n^{q^m})$ of the irrelevant ideal $\mathfrak{m} = (x_1,\dots,x_n)$ is stable under the natural linear action of $\GL_n(\Fq)$, since $(c_1 x_1 + \dots + c_n x_n)^{q^m} = c_1 x_1^{q^m} + \dots + c_n x_n^{q^m}$ for all $c_1,\dots,c_n \in \Fq$. Thus $\GL_n(\Fq)$ and every subgroup $H \le \GL_n(\Fq)$ act by graded $\Fq$-algebra automorphisms on the truncated polynomial ring
+\[
+Q_m(n) := \frac{\Fq[x_1,\dots,x_n]}{(x_1^{q^m},\dots,x_n^{q^m})}.
+\]
+
+Lewis, Reiner, and Stanton~\cite{LRS2017} conjectured that for every composition $\alpha = (\alpha_1,\dots,\alpha_\ell)$ of $n$ and the associated parabolic subgroup $P_\alpha \le \GL_n(\Fq)$, the Hilbert series of the invariant ring $Q_m(n)^{P_\alpha}$ is given by
+\begin{equation}\label{eq:lrs-para}
+\Hilb\bigl(Q_m(n)^{P_\alpha}, t\bigr) = \sum_{\substack{\beta \le \alpha \\ |\beta| \le m}} t^{e(m,\alpha,\beta)} \qbin{m}{\beta,\, m - |\beta|},
+\end{equation}
+where $\beta = (\beta_1,\dots,\beta_\ell)$ ranges over weak compositions satisfying $0 \le \beta_i \le \alpha_i$ for all $i$ and $|\beta| = \sum_{i=1}^\ell \beta_i \le m$, $B_i = \beta_1 + \dots + \beta_i$,
+\[
+e(m,\alpha,\beta) := \sum_{i=1}^\ell (\alpha_i - \beta_i)(q^m - q^{B_i}),
+\]
+and for any weak composition $\gamma = (\gamma_1,\dots,\gamma_s)$ of $m$ with partial sums $C_i = \gamma_1 + \dots + \gamma_i$, the $(q,t)$-multinomial coefficient is defined (following~\cite{RS2010,LRS2017,HHN2024}) by
+\begin{equation}\label{eq:qt-mult}
+\qbin{m}{\gamma} := \frac{\prod_{j=0}^{m-1} (1 - t^{q^m - q^j})}{\prod_{i=1}^s \prod_{j=1}^{\gamma_i} (1 - t^{q^{C_i} - q^{C_i - j}})}.
+\end{equation}
+When $\alpha = (n)$, we have $P_{(n)} = \GL_n(\Fq)$ and~\eqref{eq:lrs-para} specializes to
+\[
+\Hilb\bigl(Q_m(n)^{\GL_n(\Fq)}, t\bigr) = \sum_{k=0}^{\min(n,m)} t^{(n-k)(q^m - q^k)} \prod_{j=0}^{k-1} \frac{1 - t^{q^m - q^j}}{1 - t^{q^k - q^j}}.
+\]
+
+\subsection*{Prior progress}
+Lewis, Reiner, and Stanton~\cite{LRS2017} verified~\eqref{eq:lrs-para} for $m = 1$ (all $n, q, \alpha$) and for $n = 2$ (all $m, q$). Goyal~\cite{Goyal2018} verified the $\GL_n(\Fq)$ case for $m = 2$ and all $(n,q)$ (as well as further low-rank cases for $m = 3$), constructed explicit $P_\alpha$-invariant polynomials $\{a_n, b_{r,k}, c_{r,s,k}, d_r\}$ accounting for every term of~\eqref{eq:lrs-para} at $m = 2$, and conjectured that these polynomials form an $\Fq$-basis of $Q_2(n)^{P_\alpha}$ for every $n \ge 1$, every prime power $q$, and every composition $\alpha$ of $n$. Drescher and Shepler~\cite{DS2020} proved a local variant of~\eqref{eq:lrs-para} for hyperplane fixers. Ha, Hai, and Nghia~\cite{HHN2024} proved~\eqref{eq:lrs-para} for the Borel subgroup $B_n = P_{(1,\dots,1)}$ for all $(m,n,q)$, and subsequently verified~\eqref{eq:lrs-para} for all parabolic subgroups of rank $n \le 3$~\cite{HHN2025} and, under an explicit technical matching hypothesis, in rank $n = 4$~\cite{HHN2025b}.
+
+To our knowledge, for $m = 2$ and arbitrary rank $n \ge 4$, both Goyal's explicit additive basis conjecture for $Q_2(n)^{P_\alpha}$ and the parabolic Hilbert series conjecture~\eqref{eq:lrs-para} for all compositions $\alpha$ of $n$ remained open.
+
+\subsection*{Conventions for the parabolic action}
+Following Goyal~\cite[Section~4]{Goyal2018}, for a composition $\alpha = (\alpha_1,\dots,\alpha_\ell)$ of $n$ with partial sums $0 = A_0 < A_1 < \dots < A_\ell = n$ and blocks $I_r = \{A_{r-1}+1,\dots,A_r\}$ ($1 \le r \le \ell$), the lower-triangular block parabolic subgroup $P_\alpha \le \GL_n(\Fq)$ acts on $Q_2(n)$ by $\Fq$-algebra automorphisms generated by:
+\begin{enumerate}
+  \item diagonal scalings $D_i(\lambda) : x_i \mapsto \lambda x_i$ (fixing $x_j$ for $j \neq i$) for $1 \le i \le n$ and $\lambda \in \Fq^\times$;
+  \item lower-triangular transvections $T_{i,j} : x_i \mapsto x_i + x_j$ (fixing $x_k$ for $k \neq i$) for all $1 \le j < i \le n$; and
+  \item adjacent variable transpositions $\sigma_t : x_t \leftrightarrow x_{t+1}$ (fixing $x_k$ for $k \notin \{t,t+1\}$) whenever $t, t+1$ belong to the same block $I_u$ ($1 \le u \le \ell$, $A_{u-1}+1 \le t \le A_u - 1$).
+\end{enumerate}
+Note that conjugating $T_{i,j}$ by $D_j(\lambda)$ yields $T_{i,j}(\lambda) : x_i \mapsto x_i + \lambda x_j$ for every $\lambda \in \Fq^\times$. The first two families generate the lower-triangular Borel subgroup $B_n = P_{(1,\dots,1)}$, while the third family generates the block-symmetric group $S_\alpha = S_{\alpha_1} \times \dots \times S_{\alpha_\ell}$. Since $B_n$ and $S_\alpha$ generate $P_\alpha$, we have $Q_2(n)^{P_\alpha} = \bigl(Q_2(n)^{B_n}\bigr)^{S_\alpha}$.
+
+\subsection*{Notation for basis elements}
+For integers $0 \le a < b \le n$ and $0 \le k \le q$, define in $Q_2(n)$:
+\begin{align*}
+M_{0,a} &:= \prod_{j=1}^{a} x_j^{q^2 - 1} \qquad (M_{0,0} := 1), \\
+H_{a,b;k} &:= \sum_{\substack{0 \le i_{a+1},\dots,i_b \le q \\ i_{a+1} + \dots + i_b = (b - a - 1)q + k}} \prod_{j=a+1}^{b} x_j^{i_j(q-1)}, \\
+Y_{a,b;k} &:= M_{0,a} \cdot H_{a,b;k}, \qquad a_n := M_{0,n} = \prod_{j=1}^{n} x_j^{q^2 - 1}.
+\end{align*}
+When $b - a = 1$, the sum defining $H_{a,a+1;k}$ contains a single term, so $H_{a,a+1;k} = x_{a+1}^{k(q-1)}$ and in particular $Y_{a,a+1;0} = M_{0,a}$. For $m$ variables $y_1,\dots,y_m$, we also write $H_{m,k}(y_1,\dots,y_m)$ for the same symmetric sum with $a = 0, b = m$.
+
+For a composition $\alpha = (\alpha_1,\dots,\alpha_\ell)$ of $n$ with partial sums $A_0,\dots,A_\ell$, Goyal's four families of polynomials in $Q_2(n)$ are:
+\begin{itemize}
+  \item $a_n = \prod_{j=1}^n x_j^{q^2 - 1}$ (Case 1, $\beta = 0$);
+  \item $b_{r,k} := Y_{A_{r-1},n;k}$ for $1 \le r \le \ell$ and $0 \le k \le q$ (Case 2, $\beta = e_r$);
+  \item $c_{r,s,k} := Y_{A_{r-1},A_{s-1};k}$ for $1 \le r < s \le \ell$ and $0 \le k \le q$ (Case 3, $\beta = e_r + e_s$);
+  \item $d_r := Y_{A_{r-1},A_{r-1}+1;0} = \prod_{j=1}^{A_{r-1}} x_j^{q^2 - 1}$ for $1 \le r \le \ell$ with $\alpha_r \ge 2$ (Case 4, $\beta = 2e_r$).
+\end{itemize}
+Let $\mathcal{B}_n := \{a_n\} \cup \{Y_{a,b;k} : 0 \le a < b \le n,\ 0 \le k \le q\}$ and let $\mathcal{B}_\alpha := \{a_n\} \cup \{b_{r,k}\} \cup \{c_{r,s,k}\} \cup \{d_r\}$. Clearly $\mathcal{B}_\alpha \subseteq \mathcal{B}_n$ and $\mathcal{B}_{(1,\dots,1)} = \mathcal{B}_n$.
+
+\subsection*{Main theorems}
+All four results below are proved purely analytically in Sections~\ref{sec:thm11} through~\ref{sec:cor14}, unconditionally for all integers $n \ge 1$, all prime powers $q = p^e$, and all compositions $\alpha$ of $n$.
+
+\begin{theorem}[Two-Variable Invariance Identity]\label{thm:main11}
+For every prime power $q = p^e$ and every integer $0 \le k \le q$, the following identity holds in $Q_2(2) = \Fq[x,y]/(x^{q^2}, y^{q^2})$:
+\begin{equation}\label{eq:h2k-id}
+H_{2,k}(x,y) = x^{k(q-1)}\bigl(x^{q^2-q} + (y^q - x^{q-1}y)^{q-1}\bigr) - \mathbf{1}_{k \ge 1}\, x^{q^2-1} y^{(k-1)(q-1)},
+\end{equation}
+where $\mathbf{1}_{k \ge 1}$ equals $1$ if $k \ge 1$ and $0$ if $k = 0$. Consequently, $H_{2,k}(x,y)$ is invariant under $y \mapsto y + \lambda x$ for all $\lambda \in \Fq$, and for every integer $m \ge 1$ and every $0 \le k \le q$, the polynomial $H_{m,k}(y_1,\dots,y_m)$ is invariant under all $y_u \mapsto y_u + \lambda y_v$ ($u \neq v$, $\lambda \in \Fq$) in $Q_2(m)$.
+\end{theorem}
+
+\begin{theorem}[Self-Contained Borel Basis at $m = 2$]\label{thm:main12}
+For every integer $n \ge 1$ and every prime power $q = p^e$, the set $\mathcal{B}_n$ is an $\Fq$-basis of $Q_2(n)^{B_n}$. In particular,
+\[
+\dim_{\Fq} Q_2(n)^{B_n} = 1 + \binom{n+1}{2}(q + 1).
+\]
+\end{theorem}
+
+\begin{theorem}[Resolution of Goyal's $m=2$ Conjecture and LRS~\eqref{eq:lrs-para} at $m=2$]\label{thm:main13}
+For every integer $n \ge 1$, every prime power $q = p^e$, and every composition $\alpha = (\alpha_1,\dots,\alpha_\ell)$ of $n$, the set $\mathcal{B}_\alpha$ is an $\Fq$-basis of $Q_2(n)^{P_\alpha}$. Consequently, the Hilbert series identity~\eqref{eq:lrs-para} holds unconditionally at $m = 2$, and
+\[
+\dim_{\Fq} Q_2(n)^{P_\alpha} = 1 + \binom{\ell+1}{2}(q + 1) + \#\{r \in \{1,\dots,\ell\} : \alpha_r \ge 2\}.
+\]
+\end{theorem}
+
+\begin{corollary}[Ring Structure and Gorenstein Characterization of $Q_2(n)^{\GL_n(\Fq)}$]\label{cor:main14}
+Let $q = p^e$ be a prime power and write $b_k := b_{1,k} = H_{n,k}(x_1,\dots,x_n)$ for $0 \le k \le q$. For $n = 1$, $Q_2(1)^{\GL_1(\Fq)} \cong \Fq[u]/(u^{q+2})$ with $u = x_1^{q-1}$. For $n \ge 2$, $Q_2(n)^{\GL_n(\Fq)}$ is a finite-dimensional graded-connected commutative $\Fq$-algebra with basis $\{1, b_0, \dots, b_q, a_n\}$, maximal ideal $\mathfrak{m}_{\mathrm{inv}} = \mathrm{span}_{\Fq}\{b_0,\dots,b_q,a_n\}$, $a_n \mathfrak{m}_{\mathrm{inv}} = 0$, and complete product table for $0 \le i \le j \le q$:
+\begin{enumerate}
+  \item If $n = 2$: $b_0^2 = b_q$, $b_0 b_2 = -a_2$, and $b_i b_j = 0$ for all other pairs $(i,j)$.
+  \item If $(n,q) = (3,2)$: $b_0 b_1 = a_3$, and $b_i b_j = 0$ for all other pairs $(i,j)$.
+  \item If $(n,q) = (3,3)$: $b_0^2 = a_3$, and $b_i b_j = 0$ for all other pairs $(i,j)$.
+  \item For all remaining pairs $(n,q)$ with $n \ge 3$ (namely $(n,q) = (4,2)$ and all $(n,q)$ with $(n-2)(q-1) > 2$): $b_i b_j = 0$ for all $0 \le i \le j \le q$, so $\mathfrak{m}_{\mathrm{inv}}^2 = 0$.
+\end{enumerate}
+In particular, $Q_2(n)^{\GL_n(\Fq)}$ is Gorenstein if and only if $n = 1$.
+\end{corollary}
+
+\begin{remark}[Scope of verification]
+The proofs of Theorems~\ref{thm:main11} through~\ref{thm:main13} and Corollary~\ref{cor:main14} given in Sections~\ref{sec:thm11} to~\ref{sec:cor14} are purely analytical and do not rely on any computer computation or external unproven hypothesis. As independent secondary confirmation, Appendix~\ref{app:verification} documents three strictly separated artifacts:
+(a) exact zero-float $\Fq$-arithmetic checks in \texttt{scripts/verify\_zero\_float.py} and \texttt{tests/test\_invariants.py} on finite parameter ranges (including the non-prime fields $\mathbb{F}_4$, $\mathbb{F}_8$, and $\mathbb{F}_9$);
+(b) 60-digit \texttt{mpmath} rational-point checks of~\eqref{eq:lrs-para} in \texttt{scripts/hp\_check.py}; and
+(c) the Pure-\texttt{Init} Lean~4.36.0 module \texttt{lean/GoyalLRS.lean}, which formally proves 42 supporting lemmas (33 universally quantified arithmetic, degree, cardinality, symmetry-reduction, and threshold lemmas, plus 9 finite kernel-checked \texttt{by decide} assertions).
+\end{remark}
+
+\section{Proof of Theorem \texorpdfstring{\ref{thm:main11}}{1.1}}\label{sec:thm11}
+
+We first recall an elementary congruence for prime powers.
+
+\begin{lemma}\label{lem:binom-qm1}
+Let $q = p^e$ be a prime power. For every integer $0 \le t \le q - 1$, we have $\binom{q-1}{t} \equiv (-1)^t \pmod{p}$.
+\end{lemma}
+\begin{proof}
+In $\Fp[T]$, the identity $(1+T) \sum_{d=0}^{p-1} (-1)^d T^d = 1 + (-1)^{p-1} T^p = 1 + T^p = (1+T)^p$ gives $\binom{p-1}{d} \equiv (-1)^d \pmod{p}$ for every $0 \le d \le p - 1$ (since $(-1)^{p-1} \equiv 1 \pmod{p}$ for all primes $p$, including $p = 2$). For general $q = p^e$, write $t = \sum_{j=0}^{e-1} t_j p^j$ with $0 \le t_j \le p - 1$. Since $q - 1 = \sum_{j=0}^{e-1} (p-1) p^j$, Lucas's theorem yields
+\[
+\binom{q-1}{t} \equiv \prod_{j=0}^{e-1} \binom{p-1}{t_j} \equiv (-1)^{\sum_{j=0}^{e-1} t_j} \equiv (-1)^t \pmod{p},
+\]
+because $p^j \equiv 1 \pmod{2}$ for every odd prime $p$, while $-1 \equiv 1 \pmod{2}$ for $p = 2$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main11}]
+By Lemma~\ref{lem:binom-qm1}, expanding in $\Fq[x,y]$ gives
+\[
+(y^q - x^{q-1} y)^{q-1} = \sum_{t=0}^{q-1} \binom{q-1}{t} (-1)^t x^{t(q-1)} y^{q(q-1-t)+t} = \sum_{t=0}^{q-1} x^{t(q-1)} y^{(q-t)(q-1)},
+\]
+since $\binom{q-1}{t}(-1)^t \equiv (-1)^{2t} = 1 \pmod{p}$ and $q(q-1-t) + t = (q-t)(q-1)$. Adding $x^{q^2-q} = x^{q(q-1)} y^0$ gives
+\[
+x^{q^2-q} + (y^q - x^{q-1} y)^{q-1} = \sum_{t=0}^{q} x^{t(q-1)} y^{(q-t)(q-1)} = H_{2,0}(x,y).
+\]
+Now fix $0 \le k \le q$ and multiply by $x^{k(q-1)}$ in $Q_2(2) = \Fq[x,y]/(x^{q^2}, y^{q^2})$:
+\[
+x^{k(q-1)} H_{2,0}(x,y) = \sum_{t=0}^{q} x^{(t+k)(q-1)} y^{(q-t)(q-1)}.
+\]
+We partition the summation index $t \in \{0,\dots,q\}$ into three disjoint ranges:
+\begin{itemize}
+  \item If $t + k \ge q + 2$, then $(t+k)(q-1) \ge (q+2)(q-1) = (q+1)(q-1) + (q-1) = q^2 + q - 2 \ge q^2$, since $q \ge 2$; hence $x^{(t+k)(q-1)} = 0$ in $Q_2(2)$.
+  \item If $t + k = q + 1$, which occurs precisely when $k \ge 1$ at the unique index $t = q + 1 - k$, the exponent pair is $\bigl((q+1)(q-1),\, (k-1)(q-1)\bigr) = \bigl(q^2 - 1,\, (k-1)(q-1)\bigr)$, contributing $\mathbf{1}_{k \ge 1}\, x^{q^2-1} y^{(k-1)(q-1)}$.
+  \item If $t + k \le q$ (equivalently $0 \le t \le q - k$), setting $i_1 = t + k$ and $i_2 = q - t$ gives a bijection onto all pairs $(i_1, i_2) \in \{0,\dots,q\}^2$ with $i_1 + i_2 = q + k$. This subsum is precisely $H_{2,k}(x,y)$.
+\end{itemize}
+Subtracting the middle term establishes~\eqref{eq:h2k-id}.
+
+For any $\lambda \in \Fq$, consider the automorphism $T_\lambda(x) = x$, $T_\lambda(y) = y + \lambda x$ of $Q_2(2)$. Since $q = p^e$ and $\lambda^q = \lambda$ for all $\lambda \in \Fq$,
+\[
+T_\lambda(y^q - x^{q-1} y) = (y^q + \lambda^q x^q) - x^{q-1}(y + \lambda x) = y^q - x^{q-1} y.
+\]
+Moreover, $T_\lambda\bigl(x^{q^2-1} y^{(k-1)(q-1)}\bigr) = x^{q^2-1}(y + \lambda x)^{(k-1)(q-1)} = x^{q^2-1} y^{(k-1)(q-1)}$ in $Q_2(2)$ because every term with a positive power of $\lambda x$ is divisible by $x^{q^2} = 0$. Therefore every term on the right-hand side of~\eqref{eq:h2k-id} is fixed by $T_\lambda$, so $T_\lambda(H_{2,k}) = H_{2,k}$.
+
+Finally, let $m \ge 1$, $0 \le k \le q$, and $1 \le u, v \le m$ with $u \neq v$. If $m = 1$ there is nothing to prove; if $m = 2$, symmetry of $H_{2,k}$ reduces to $T_\lambda(H_{2,k}) = H_{2,k}$. If $m \ge 3$, by symmetry we may assume $v = 1, u = 2$. Grouping by $(i_3,\dots,i_m) \in \{0,\dots,q\}^{m-2}$, write
+\[
+H_{m,k}(y_1,\dots,y_m) = \sum_{0 \le i_3,\dots,i_m \le q} \left(\prod_{w=3}^{m} y_w^{i_w(q-1)}\right) \sum_{\substack{0 \le i_1, i_2 \le q \\ i_1 + i_2 = s}} y_1^{i_1(q-1)} y_2^{i_2(q-1)},
+\]
+where $s = (m-1)q + k - \sum_{w=3}^m i_w$. Since $\sum_{w=3}^m i_w \le (m-2)q$, we have $s \ge q + k \ge q$. If $s > 2q$ the inner sum is empty (hence trivially invariant); if $q \le s \le 2q$, putting $r = s - q \in \{0,\dots,q\}$ identifies the inner sum with $H_{2,r}(y_1, y_2)$, which is fixed by $y_2 \mapsto y_2 + \lambda y_1$ in $Q_2(2)$ and hence in $Q_2(m)$.
+\end{proof}
+
+\section{Proof of Theorem \texorpdfstring{\ref{thm:main12}}{1.2}}\label{sec:thm12}
+
+We split the proof into invariance, linear independence, and spanning.
+
+\subsection{Invariance}
+Every monomial occurring in any element of $\mathcal{B}_n$ has every exponent divisible by $q - 1$, so every diagonal scaling $D_i(\lambda)$ ($\lambda \in \Fq^\times$) fixes every element of $\mathcal{B}_n$ because $\lambda^{q-1} = 1$.
+
+Now let $T_{i,j} : x_i \mapsto x_i + x_j$ with $1 \le j < i \le n$. On $a_n = \prod_{\ell=1}^n x_\ell^{q^2-1}$, every cross-term in $x_j^{q^2-1}(x_i + x_j)^{q^2-1}$ contains $x_j^{q^2} = 0$, so $T_{i,j}(a_n) = a_n$. On $Y_{a,b;k} = M_{0,a} H_{a,b;k}$ ($0 \le a < b \le n$, $0 \le k \le q$):
+\begin{itemize}
+  \item if $j \le a$, then $x_j^{q^2-1}$ divides $M_{0,a}$, so every term containing a positive power of $x_j$ from $(x_i + x_j)^{e_i}$ vanishes modulo $x_j^{q^2}$, and $T_{i,j}(Y_{a,b;k}) = Y_{a,b;k}$;
+  \item if $i > b$, then $x_i$ does not occur in $Y_{a,b;k}$, so $T_{i,j}(Y_{a,b;k}) = Y_{a,b;k}$;
+  \item if $a < j < i \le b$, then $T_{i,j}$ fixes $M_{0,a}$ and fixes $H_{a,b;k}$ by Theorem~\ref{thm:main11}.
+\end{itemize}
+Thus $\mathcal{B}_n \subseteq Q_2(n)^{B_n}$.
+
+\subsection{Linear independence}
+Suppose there is a linear relation in $Q_2(n)$:
+\[
+\lambda a_n + \sum_{0 \le a < b \le n} \sum_{k=0}^{q} \mu_{a,b,k} Y_{a,b;k} = 0 \qquad (\lambda, \mu_{a,b,k} \in \Fq).
+\]
+The monomial $\prod_{j=1}^n x_j^{q^2-1}$ appears in $a_n$ with coefficient $1$ and in no $Y_{a,b;k}$ (since in $Y_{a,b;k}$ every variable $x_j$ with $j \in \{a+1,\dots,b\}$ has exponent at most $q(q-1) < q^2 - 1$), so $\lambda = 0$.
+
+Assume for contradiction that some $\mu_{a,b,k} \neq 0$, and let $a \in \{0,\dots,n-1\}$ be the smallest index for which some $\mu_{a,b,k} \neq 0$. Note that every monomial in $Y_{a',b';k'}$ with $a' > a$ has $x_{a+1}$-exponent $q^2 - 1$, whereas every monomial in $Y_{a,b;k}$ has $x_{a+1}$-exponent at most $q(q-1) < q^2 - 1$. Restricting the relation to monomials with $x_{a+1}$-exponent strictly less than $q^2 - 1$ gives
+\[
+\sum_{b=a+1}^{n} \sum_{k=0}^{q} \mu_{a,b,k} M_{0,a} H_{a,b;k} = 0.
+\]
+Since each $Y_{a,b;k}$ is homogeneous of degree
+\begin{equation}\label{eq:deg-Y}
+\deg(Y_{a,b;k}) = a(q^2 - 1) + (b - a - 1)(q^2 - q) + k(q - 1) = a(q^2 - 1) + \bigl[(b - a - 1)q + k\bigr](q - 1),
+\end{equation}
+we may restrict to a single homogeneous degree $D$ containing at least one nonzero coefficient $\mu_{a,b,k}$. For fixed $a$ and $D$, the integer $b$ uniquely determines $k$ via~\eqref{eq:deg-Y}. Let $b$ be the largest index with $\mu_{a,b,k} \neq 0$ in degree $D$.
+\begin{itemize}
+  \item If $b = a + 1$ and $k = 0$, then no other pair $(b', k')$ with $b' \ge a + 1$ and $0 \le k' \le q$ can yield degree $D = a(q^2-1)$, so $\mu_{a,a+1,0} M_{0,a} = 0$, forcing $\mu_{a,a+1,0} = 0$.
+  \item Otherwise, either $b = a + 1$ and $k \ge 1$ (so $H_{a,a+1;k} = x_b^{k(q-1)}$ has positive $x_b$-exponent), or $b - a \ge 2$ (so $H_{a,b;k}$ contains a monomial with $i_b = q \ge 1$, because the remaining $b - a - 1 \ge 1$ indices can be chosen in $\{0,\dots,q\}$ summing to $(b - a - 2)q + k \in [0, (b - a - 1)q]$). On the other hand, every other term in the degree-$D$ sum has $b' < b$ and therefore does not involve $x_b$. Restricting to monomials with positive $x_b$-exponent isolates $\mu_{a,b,k}$ and forces $\mu_{a,b,k} = 0$.
+\end{itemize}
+This contradiction proves linear independence of $\mathcal{B}_n$.
+
+\subsection{Spanning: base cases \texorpdfstring{$n = 1$}{n = 1} and \texorpdfstring{$n = 2$}{n = 2}}
+Note that a homogeneous polynomial $f \in Q_2(n)$ is fixed by all diagonal scalings $D_i(\lambda)$ ($\lambda \in \Fq^\times$) if and only if every monomial occurring in $f$ has every exponent divisible by $q - 1$, i.e.\ of the form $c_j(q-1)$ with $0 \le c_j \le q + 1$.
+
+\emph{Base case $n = 1$.} Such monomials are precisely $x_1^{c(q-1)}$ for $0 \le c \le q + 1$, which are $Y_{0,1;0},\dots,Y_{0,1;q}$ and $a_1 = x_1^{(q+1)(q-1)}$. Hence $\mathcal{B}_1$ spans $Q_2(1)^{B_1}$.
+
+\emph{Base case $n = 2$.} Let $f \in Q_2(2)^{B_2}$ be homogeneous of degree $d(q-1)$ ($0 \le d \le 2q + 2$), and write
+\[
+f = \sum_{\substack{0 \le t \le q+1 \\ 0 \le d - t \le q+1}} c_t\, x_1^{(d-t)(q-1)} x_2^{t(q-1)} \qquad (c_t \in \Fq).
+\]
+If $d = 2q + 2$, then $f = c_{q+1} a_2 \in \mathrm{span}_{\Fq}(\mathcal{B}_2)$. Assume now $0 \le d \le 2q + 1$. Subtract multiples of elements of $\mathcal{B}_2$ as follows (each subtraction stays in $Q_2(2)^{B_2}$):
+\begin{enumerate}
+  \item If $q + 1 \le d \le 2q + 1$, subtract $c_{d-q-1} Y_{1,2;d-q-1} = c_{d-q-1} x_1^{q^2-1} x_2^{(d-q-1)(q-1)}$ to make the coefficient of $x_1^{q^2-1}$ zero. Now every nonzero term satisfies $0 \le d - t \le q$.
+  \item If $q \le d \le 2q$, subtract $c_q Y_{0,2;d-q}$. Since $[x_2^{q(q-1)}] Y_{0,2;d-q} = x_1^{(d-q)(q-1)}$ and every term of $Y_{0,2;d-q}$ has $x_1$-exponent at most $q(q-1)$, this sets $c_q = 0$ without introducing $x_1^{q^2-1}$.
+  \item If $0 \le d \le q$, subtract $c_0 Y_{0,1;d} = c_0 x_1^{d(q-1)}$ to set $c_0 = 0$. (For $d > q$, $t = 0$ already violates $d - t \le q$.)
+\end{enumerate}
+After these three reductions, $f = \sum_{t} c_t x_1^{(d-t)(q-1)} x_2^{t(q-1)} \in Q_2(2)^{B_2}$ with $t \in \{1,\dots,q-1\} \cup \{q+1\}$ and $0 \le d - t \le q$ for all nonzero terms. We show $f = 0$ from $T_{2,1}(f) - f = 0$.
+
+First, inspect the coefficient of $x_2^{q^2-2}$ in $T_{2,1}(f) - f$. Every $t \le q - 1$ satisfies $t(q-1) \le (q-1)^2 = q^2 - 2q + 1 < q^2 - 2$ (for all $q \ge 2$), and $c_q = 0$. Thus only $t = q + 1$ can contribute, giving
+\[
+c_{q+1} \binom{q^2 - 1}{1} x_1^{(d-q-1)(q-1)+1} = -c_{q+1} x_1^{(d-q-1)(q-1)+1} = 0.
+\]
+Since $d - q - 1 \le q$, we have $(d-q-1)(q-1) + 1 \le q(q-1) + 1 < q^2$ (for all $q \ge 2$), so this monomial is nonzero in $Q_2(2)$, forcing $c_{q+1} = 0$.
+
+Next, suppose for contradiction that some $c_t \neq 0$ with $1 \le t \le q - 1$, and let $t^* = \max\{t \in \{1,\dots,q-1\} : c_t \neq 0\}$. Write $t^* = p^u v$ with $p \nmid v$; since $1 \le t^* \le p^e - 1$, we have $0 \le u \le e - 1$. Set $s^* := p^u$. Consider the coefficient of $x_1^{(d-t^*)(q-1)+s^*} x_2^{t^*(q-1)-s^*}$ in $T_{2,1}(f) - f$:
+\begin{itemize}
+  \item \emph{Nonzero coefficient from $t^*$:} Write $t^*(q-1) = p^u \cdot v(p^e - 1)$. Since $v(p^e - 1) \equiv -v \pmod{p^e}$ and $e \ge 1$, the base-$p$ digit of $t^*(q-1)$ at position $p^u$ is $(-v) \bmod p \in \{1,\dots,p-1\}$. By Lucas's theorem, $\binom{t^*(q-1)}{p^u} \equiv -v \not\equiv 0 \pmod{p}$.
+  \item \emph{Nonvanishing in $Q_2(2)$:} Since $d - t^* \le q$ and $s^* = p^u \le p^{e-1} < q$, we have $(d-t^*)(q-1) + s^* \le q(q-1) + s^* < q^2$.
+  \item \emph{No interference from $t < t^*$:} If $q = 2$, then $t^* = 1$ and no such $t$ exists. If $q \ge 3$, then $s^* = p^u \le p^{e-1} < p^e - 1 = q - 1$ (for $p \ge 3$ we have $p^e - p^{e-1} \ge 2 p^{e-1} \ge 2$; for $p = 2$ and $q = 2^e \ge 4$ we have $e \ge 2$, so $2^e - 2^{e-1} = 2^{e-1} \ge 2$). Hence for every $t < t^*$,
+  \[
+  t(q-1) \le (t^* - 1)(q-1) = t^*(q-1) - (q-1) < t^*(q-1) - s^*,
+  \]
+  so no term $t < t^*$ can contribute to $x_2^{t^*(q-1)-s^*}$.
+\end{itemize}
+Therefore $-v c_{t^*} = 0$ in $\Fq$, forcing $c_{t^*} = 0$, a contradiction. Thus $f = 0$, completing the base case $n = 2$.
+
+\subsection{Spanning: inductive step (\texorpdfstring{$n \ge 3$}{n >= 3})}
+Assume $n \ge 3$ and that $\mathcal{B}_m$ spans $Q_2(m)^{B_m}$ for all $1 \le m < n$. Let $f \in Q_2(n)^{B_n}$ be homogeneous. Because $B_{n-1} \le B_n$ acts on $x_1,\dots,x_{n-1}$ and fixes $x_n$, and diagonal scaling of $x_n$ restricts $x_n$-exponents to multiples of $q - 1$, we can write
+\[
+f = \sum_{t=0}^{q+1} f_t(x_1,\dots,x_{n-1})\, x_n^{t(q-1)}, \qquad f_t \in Q_2(n-1)^{B_{n-1}}.
+\]
+By the inductive hypothesis, each $f_t$ is a linear combination of $\mathcal{B}_{n-1} = \{a_{n-1}\} \cup \{Y_{a,b;k} : 0 \le a < b \le n-1,\ 0 \le k \le q\}$. Perform three subtractions within $Q_2(n)^{B_n}$:
+\begin{enumerate}
+  \item \emph{Remove $a_{n-1}$ from every $f_t$:} For each $0 \le t \le q+1$, note that $a_{n-1} x_n^{t(q-1)}$ is $Y_{n-1,n;t} \in \mathcal{B}_n$ (if $t \le q$) or $a_n \in \mathcal{B}_n$ (if $t = q+1$). Subtract these terms so that every $f_t \in \mathrm{span}_{\Fq}\{Y_{a,b;k} : 0 \le a < b \le n-1,\ 0 \le k \le q\}$.
+  \item \emph{Remove $Y_{a,n-1;k}$ from $f_q$:} For every $0 \le a \le n-2$ and $0 \le k \le q$, the coefficient of $x_n^{q(q-1)}$ in $Y_{a,n;k} \in \mathcal{B}_n$ is obtained by setting $i_n = q$ in $\sum_{j=a+1}^n i_j = (n-a-1)q + k$, which yields $\sum_{j=a+1}^{n-1} i_j = (n-a-2)q + k$, i.e.\ precisely $Y_{a,n-1;k}$. Subtracting the corresponding multiples of $Y_{a,n;k}$ eliminates all $Y_{a,n-1;k}$ terms from $f_q$ without introducing $a_{n-1}$ or $x_n^{q^2-1}$ (since every exponent of $x_j$, $j \ge a+1$, in $Y_{a,n;k}$ is at most $q(q-1)$).
+  \item \emph{Remove $f_0$:} Since $f_0 \in \mathrm{span}_{\Fq}\{Y_{a,b;k} : 0 \le a < b \le n-1,\ 0 \le k \le q\} \subseteq \mathrm{span}_{\Fq}(\mathcal{B}_n)$, subtract $f_0$ so that $f_0 = 0$ while $f_1,\dots,f_{q+1}$ are unchanged.
+\end{enumerate}
+
+We now show that the reduced polynomial $f$ must vanish identically.
+
+\emph{Step 4 ($f_{q+1} = 0$).} Suppose for contradiction that $f_{q+1} \neq 0$, and let $a \in \{0,\dots,n-2\}$ be the smallest index such that some $Y_{a,b;k}$ appears with nonzero coefficient in $f_{q+1}$. Write $f_{q+1} = f_{q+1}^{(a)} + f_{q+1}^{(>a)}$, where $f_{q+1}^{(a)}$ collects the terms with index $a$ and $f_{q+1}^{(>a)}$ collects the terms with index $a' > a$. Consider the coefficient of $x_n^{q^2 - 2}$ in $T_{n,a+1}(f) - f = 0$:
+\begin{itemize}
+  \item Every term in $f_t$ with $t \le q - 1$ has $x_n$-exponent at most $(q-1)^2 < q^2 - 2$ (for all $q \ge 2$).
+  \item Every term in $f_q$ has $x_n$-exponent $q^2 - q$: if $q \ge 3$, then $q^2 - q < q^2 - 2$; if $q = 2$, then $q^2 - q = q^2 - 2 = 2$, and $(x_n + x_{a+1})^2 - x_n^2 = x_{a+1}^2$ contains no $x_n^2$ term.
+  \item Therefore \emph{only} $t = q + 1$ contributes to the coefficient of $x_n^{q^2-2}$, giving
+  \[
+  -x_{a+1} f_{q+1} = 0 \quad \text{in } Q_2(n-1).
+  \]
+\end{itemize}
+Every term in $f_{q+1}^{(>a)}$ is divisible by $x_{a+1}^{q^2-1}$ and is therefore annihilated by $x_{a+1}$ modulo $x_{a+1}^{q^2}$. On the other hand, every monomial in $f_{q+1}^{(a)}$ has $x_{a+1}$-exponent at most $q(q-1)$, so multiplying by $x_{a+1}$ produces $x_{a+1}$-exponents at most $q(q-1) + 1 < q^2$ (for all $q \ge 2$). Hence $x_{a+1} f_{q+1}^{(a)} = 0$ implies $f_{q+1}^{(a)} = 0$, contradicting the choice of $a$. Thus $f_{q+1} = 0$.
+
+\emph{Step 5 ($f = 0$ via $B_{n-2} \times B_2$).} Since $B_{n-2} \times B_2$ embeds into $B_n$ as block-diagonal matrices acting separately on $(x_1,\dots,x_{n-2})$ and $(x_{n-1}, x_n)$, and for finite-dimensional representations $U, W$ of groups $G_1, G_2$ over a field we have $(U \otimes W)^{G_1 \times G_2} = U^{G_1} \otimes W^{G_2}$, we obtain
+\[
+f \in Q_2(n-2)^{B_{n-2}} \otimes_{\Fq} Q_2(2)^{B_2}.
+\]
+Expand $f$ in the basis $\mathcal{B}_2 = \{a_2\} \cup \{Y_{1,2;k}, Y_{0,1;k}, Y_{0,2;k} : 0 \le k \le q\}$ of $Q_2(2)^{B_2}$ in the variables $(x_{n-1}, x_n)$:
+\begin{itemize}
+  \item Since $f_{q+1} = 0$, the coefficient of $a_2 = x_{n-1}^{q^2-1} x_n^{q^2-1}$ is $0$.
+  \item Since every $f_t \in \mathrm{span}_{\Fq}\{Y_{a,b;k} : 0 \le a < b \le n-1\}$, every monomial in $f$ has $x_{n-1}$-exponent at most $q(q-1) < q^2 - 1$. Thus the coefficient of every $Y_{1,2;k} = x_{n-1}^{q^2-1} x_n^{k(q-1)}$ ($0 \le k \le q$) is $0$.
+\end{itemize}
+Hence there exist $h_k, \tilde{h}_k \in Q_2(n-2)^{B_{n-2}}$ ($0 \le k \le q$) such that
+\[
+f = \sum_{k=0}^{q} \tilde{h}_k\, x_{n-1}^{k(q-1)} + \sum_{k=0}^{q} h_k\, H_{2,k}(x_{n-1}, x_n).
+\]
+Extract the coefficient of $x_n^{q(q-1)}$: since $[x_n^{q(q-1)}] H_{2,k}(x_{n-1}, x_n) = x_{n-1}^{k(q-1)}$, we get
+\[
+f_q = \sum_{k=0}^{q} h_k\, x_{n-1}^{k(q-1)}.
+\]
+By Step 2, $f_q$ contains no $Y_{a,n-1;k}$ (and no $a_{n-1}$), so $f_q \in \mathrm{span}_{\Fq}\{Y_{a,b;k} : 0 \le a < b \le n-2\} \subseteq Q_2(n-2)$ does not involve $x_{n-1}$. Comparing powers of $x_{n-1}$ yields $h_1 = \dots = h_q = 0$ and $h_0 = f_q \in \mathrm{span}_{\Fq}\{Y_{a,b;k} : 0 \le a < b \le n-2\}$.
+
+Next, extract the coefficient of $x_n^0$: since $[x_n^0] H_{2,0}(x_{n-1}, x_n) = x_{n-1}^{q(q-1)}$ and $f_0 = 0$ by Step 3, we obtain
+\[
+0 = \sum_{k=0}^{q} \tilde{h}_k\, x_{n-1}^{k(q-1)} + h_0\, x_{n-1}^{q(q-1)},
+\]
+forcing $\tilde{h}_0 = \dots = \tilde{h}_{q-1} = 0$ and $\tilde{h}_q = -h_0$. Therefore
+\[
+f = h_0 \cdot \bigl(H_{2,0}(x_{n-1}, x_n) - x_{n-1}^{q(q-1)}\bigr) = h_0 \cdot \sum_{t=1}^{q} x_{n-1}^{(q-t)(q-1)} x_n^{t(q-1)}.
+\]
+
+Finally, suppose for contradiction that $h_0 \neq 0$, and let $a \in \{0,\dots,n-3\}$ be the smallest index such that some $Y_{a,b;k}$ ($b \le n - 2$) appears with nonzero coefficient in $h_0$. Since $a + 1 \le n - 2 < n - 1$, the transvection $T_{n,a+1} : x_n \mapsto x_n + x_{a+1}$ fixes both $h_0$ and $x_{n-1}$. Applying $T_{n,a+1}(f) - f = 0$ gives
+\[
+\sum_{t=1}^{q} x_{n-1}^{(q-t)(q-1)} \cdot h_0 \bigl[(x_n + x_{a+1})^{t(q-1)} - x_n^{t(q-1)}\bigr] = 0.
+\]
+Because the exponents $(q-t)(q-1)$ for $t = 1,\dots,q$ are pairwise distinct and strictly less than $q^2$, the $t = 1$ coefficient must vanish: $h_0 \bigl[(x_n + x_{a+1})^{q-1} - x_n^{q-1}\bigr] = 0$. Taking the coefficient of $x_n^0$ gives
+\[
+h_0 \cdot x_{a+1}^{q-1} = 0 \quad \text{in } Q_2(n-2).
+\]
+Every term in $h_0$ with index $a' > a$ has $x_{a+1}$-exponent $q^2 - 1$ and is annihilated by $x_{a+1}^{q-1}$ modulo $x_{a+1}^{q^2}$ (since $q - 1 \ge 1$). Every term in $h_0$ with index $a$ has $x_{a+1}$-exponent at most $q(q-1)$, so multiplying by $x_{a+1}^{q-1}$ produces $x_{a+1}$-exponent at most $q(q-1) + (q-1) = q^2 - 1 < q^2$. Hence $h_0^{(a)} x_{a+1}^{q-1} = 0$ forces $h_0^{(a)} = 0$, contradicting the minimality of $a$. Thus $h_0 = 0$ and $f = 0$.
+
+\subsection{Dimension}
+The elements of $\mathcal{B}_n$ are $a_n$ ($1$ element) together with $Y_{a,b;k}$ for $0 \le a < b \le n$ ($\binom{n+1}{2}$ pairs) and $0 \le k \le q$ ($q + 1$ values). Linear independence gives $\dim_{\Fq} Q_2(n)^{B_n} = 1 + \binom{n+1}{2}(q + 1)$. This completes the proof of Theorem~\ref{thm:main12}. \qed
+
+\section{Proof of Theorem \texorpdfstring{\ref{thm:main13}}{1.3}}\label{sec:thm13}
+
+Let $\alpha = (\alpha_1,\dots,\alpha_\ell)$ be a composition of $n$ with partial sums $0 = A_0 < A_1 < \dots < A_\ell = n$ and blocks $I_u = \{A_{u-1}+1,\dots,A_u\}$. Write $P_\alpha = \langle B_n, S_\alpha \rangle$, so $Q_2(n)^{P_\alpha} = \bigl(Q_2(n)^{B_n}\bigr)^{S_\alpha}$.
+
+\subsection{Invariance and linear independence of \texorpdfstring{$\mathcal{B}_\alpha$}{B\_alpha}}
+Since $\mathcal{B}_\alpha \subseteq \mathcal{B}_n$, Theorem~\ref{thm:main12} immediately gives that $\mathcal{B}_\alpha$ is linearly independent and fixed by $B_n$. It remains to verify that every adjacent transposition $\sigma_t = (t, t+1)$ with $t, t+1 \in I_u$ fixes every element of $\mathcal{B}_\alpha$:
+\begin{itemize}
+  \item $a_n = \prod_{j=1}^n x_j^{q^2-1}$ is fully symmetric.
+  \item For $Y_{A_{r-1},b;k}$ with $b \in \{A_1,\dots,A_\ell\}$ (covering all $b_{r,k}$ and $c_{r,s,k}$), both $A_{r-1}$ and $b$ are partial sums of $\alpha$. Since $t \in I_u \setminus \{A_u\}$ satisfies $A_{u-1} < t < A_u$, the index $t$ is never a partial sum, so either $t + 1 \le A_{r-1}$ (both in $M_{0,A_{r-1}}$), or $A_{r-1}+1 \le t < t+1 \le b$ (both in the symmetric polynomial $H_{A_{r-1},b;k}$), or $t \ge b + 1$ (neither appears). In all three cases $\sigma_t$ fixes $Y_{A_{r-1},b;k}$.
+  \item For $d_r = \prod_{j=1}^{A_{r-1}} x_j^{q^2-1}$ ($\alpha_r \ge 2$), $t \neq A_{r-1}$, so either both $t, t+1 \le A_{r-1}$ or neither appears. Thus $\sigma_t$ fixes $d_r$.
+\end{itemize}
+Hence $\mathcal{B}_\alpha \subseteq Q_2(n)^{P_\alpha}$.
+
+\subsection{Spanning: \texorpdfstring{$S_\alpha$}{S\_alpha}-reduction on \texorpdfstring{$\mathcal{B}_n$}{B\_n}}
+Let $f \in Q_2(n)^{P_\alpha} = \bigl(Q_2(n)^{B_n}\bigr)^{S_\alpha}$. By Theorem~\ref{thm:main12}, write uniquely
+\[
+f = \lambda a_n + \sum_{0 \le a < b \le n} \sum_{k=0}^{q} \mu_{a,b,k} Y_{a,b;k} \qquad (\lambda, \mu_{a,b,k} \in \Fq).
+\]
+
+\emph{Step 1 (Eliminating $a \notin \{A_0,\dots,A_{\ell-1}\}$).} Let $a \in \{1,\dots,n-1\} \setminus \{A_1,\dots,A_{\ell-1}\}$. Then there is a unique block $I_u$ with $A_{u-1} + 1 \le a \le A_u - 1$, so both $a$ and $a + 1$ lie in $I_u$ and $\sigma_a \in S_\alpha$. In the expansion of $f$:
+\begin{itemize}
+  \item $a_n$ and every $Y_{a',b';k'}$ with $a' \ge a + 1$ have both $x_a^{q^2-1}$ and $x_{a+1}^{q^2-1}$, hence are fixed by $\sigma_a$;
+  \item every $Y_{a',b';k'}$ with $a' < a$ has $x_a$-exponent and $x_{a+1}$-exponent both at most $q(q-1) < q^2 - 1$, so neither it nor its image under $\sigma_a$ contains $x_{a+1}^{q^2-1}$;
+  \item every $Y_{a,b;k}$ ($a < b \le n$, $0 \le k \le q$) has $x_a$-exponent $q^2 - 1$ and $x_{a+1}$-exponent at most $q(q-1) < q^2 - 1$.
+\end{itemize}
+Therefore, in $\sigma_a(f) - f = 0$, the subsum of monomials with $x_{a+1}$-exponent $q^2 - 1$ and $x_a$-exponent strictly less than $q^2 - 1$ is exactly
+\[
+\sum_{b=a+1}^{n} \sum_{k=0}^{q} \mu_{a,b,k}\, \sigma_a(Y_{a,b;k}) = 0.
+\]
+Since $\sigma_a$ is invertible and $\mathcal{B}_n$ is linearly independent, $\mu_{a,b,k} = 0$ for all $b > a$ and all $0 \le k \le q$.
+
+\emph{Step 2 (Eliminating $b \notin \{A_1,\dots,A_\ell\}$ except $d_u$).} Every remaining term in $f$ has the form $Y_{A_{r-1},b;k}$ with $1 \le r \le \ell$, $A_{r-1} < b \le n$, and $0 \le k \le q$. Let $t \in \{1,\dots,n-1\} \setminus \{A_1,\dots,A_{\ell-1}\}$, and let $I_u$ be the unique block containing $t$ and $t + 1$ (so $A_{u-1} + 1 \le t \le A_u - 1$ and $\sigma_t \in S_\alpha$). For every remaining term $Y_{A_{r-1},b;k}$:
+\begin{itemize}
+  \item if $b < t$, neither $x_t$ nor $x_{t+1}$ appears, so $\sigma_t$ fixes $Y_{A_{r-1},b;k}$;
+  \item if $b > t$, then since $A_{r-1} \le A_{u-1} < t < t + 1 \le b$ (as $A_{r-1} \in \{A_0,\dots,A_{\ell-1}\}$), both $x_t$ and $x_{t+1}$ lie inside $H_{A_{r-1},b;k}$, so $\sigma_t$ fixes $Y_{A_{r-1},b;k}$;
+  \item if $b = t$, then $1 \le r \le u$ (since $A_{r-1} < t < A_u$), and $Y_{A_{r-1},t;k}$ does not involve $x_{t+1}$.
+\end{itemize}
+Hence $\sigma_t(f) - f = 0$ simplifies to
+\[
+\sum_{r=1}^{u} \sum_{k=0}^{q} \mu_{A_{r-1},t,k} \bigl(\sigma_t(Y_{A_{r-1},t;k}) - Y_{A_{r-1},t;k}\bigr) = 0.
+\]
+Observe that $Y_{A_{r-1},t;k}$ is independent of $x_t$ precisely when $t = A_{r-1} + 1$ and $k = 0$. Since $r \le u$ and $A_{u-1} + 1 \le t \le A_u - 1$, this occurs if and only if
+\[
+r = u, \qquad t = A_{u-1} + 1, \qquad \alpha_u \ge 2, \qquad k = 0,
+\]
+in which case $Y_{A_{u-1},A_{u-1}+1;0} = d_u$. Let $\mathcal{S}_t$ denote the set of all remaining pairs $(r,k)$ with $1 \le r \le u$, $0 \le k \le q$, and $(r,t,k) \neq (u, A_{u-1}+1, 0)$. For every $(r,k) \in \mathcal{S}_t$, the part $Y_{A_{r-1},t;k}\big|_{x_t > 0}$ consisting of monomials with positive $x_t$-exponent is nonzero (for $t = A_{r-1}+1$ and $k \ge 1$ it is $M_{0,A_{r-1}} x_t^{k(q-1)}$; for $t \ge A_{r-1}+2$ it contains a monomial with $x_t^{q(q-1)}$ since $0 \le k \le q$). Extracting the monomials with positive $x_{t+1}$-exponent from $\sigma_t(f) - f = 0$ gives
+\[
+\sum_{(r,k) \in \mathcal{S}_t} \mu_{A_{r-1},t,k}\, \sigma_t\bigl(Y_{A_{r-1},t;k}\big|_{x_t > 0}\bigr) = 0.
+\]
+Suppose for contradiction that some $\mu_{A_{r-1},t,k} \neq 0$ with $(r,k) \in \mathcal{S}_t$, and let $r$ be the smallest such index.
+\begin{itemize}
+  \item If $r < u$, then $A_{r-1} + 1 \le A_r \le A_{u-1} < t$, so $\sigma_t$ fixes $x_{A_{r-1}+1}$. Every term with $r' > r$ has $x_{A_{r-1}+1}$-exponent $q^2 - 1$, while every term with $r' = r$ has $x_{A_{r-1}+1}$-exponent at most $q(q-1) < q^2 - 1$. Restricting to $x_{A_{r-1}+1}$-exponent strictly less than $q^2 - 1$ isolates index $r$, and the distinct values of $k \in \{0,\dots,q\}$ yield distinct homogeneous degrees $A_{r-1}(q^2-1) + [(t - A_{r-1} - 1)q + k](q-1)$. Thus $\mu_{A_{r-1},t,k} = 0$ for all $k$.
+  \item If $r = u$, no $r' > u$ exists, and the distinct values of $k$ for $(u,k) \in \mathcal{S}_t$ again have distinct homogeneous degrees, forcing $\mu_{A_{u-1},t,k} = 0$ for all $(u,k) \in \mathcal{S}_t$.
+\end{itemize}
+Hence every surviving term belongs to $\mathcal{B}_\alpha$, so $\mathcal{B}_\alpha$ spans $Q_2(n)^{P_\alpha}$.
+
+\subsection{Disjointness, dimension, and Hilbert series \texorpdfstring{\eqref{eq:lrs-para}}{(1.1)}}
+The elements of $\mathcal{B}_\alpha$ are indexed by pairwise distinct elements of $\mathcal{B}_n$: $a_n$ is distinct from all $Y_{a,b;k}$; $b_{r,k} = Y_{A_{r-1},n;k}$ has $b = n$; $c_{r,s,k} = Y_{A_{r-1},A_{s-1};k}$ has $b = A_{s-1} < n$; and when $\alpha_u \ge 2$, $d_u = Y_{A_{u-1},A_{u-1}+1;0}$ has $b = A_{u-1} + 1 \notin \{A_1,\dots,A_\ell\}$. Counting them gives
+\[
+\dim_{\Fq} Q_2(n)^{P_\alpha} = 1 + \ell(q+1) + \binom{\ell}{2}(q+1) + \#\{r : \alpha_r \ge 2\} = 1 + \binom{\ell+1}{2}(q+1) + \#\{r : \alpha_r \ge 2\}.
+\]
+Finally, evaluate~\eqref{eq:lrs-para} at $m = 2$ by enumerating the four types of weak compositions $\beta \le \alpha$ with $|\beta| \le 2$:
+\begin{enumerate}
+  \item $\beta = (0,\dots,0)$: $e(2,\alpha,0) = n(q^2-1) = \deg(a_n)$ and $\qbin{2}{0,2} = 1$.
+  \item $\beta = e_r$ ($1 \le r \le \ell$): $B_i = 0$ for $i < r$ and $B_i = 1$ for $i \ge r$, so $e(2,\alpha,e_r) = A_{r-1}(q^2-1) + (n - A_{r-1} - 1)(q^2-q)$, and from~\eqref{eq:qt-mult},
+  \[
+  \qbin{2}{e_r, 1} = \frac{(1 - t^{q^2-1})(1 - t^{q^2-q})}{(1 - t^{q-1})(1 - t^{q^2-q})} = \frac{1 - t^{q^2-1}}{1 - t^{q-1}} = \sum_{k=0}^{q} t^{k(q-1)}.
+  \]
+  Thus $t^{e(2,\alpha,e_r)} \qbin{2}{e_r,1} = \sum_{k=0}^{q} t^{\deg(b_{r,k})}$.
+  \item $\beta = e_r + e_s$ ($1 \le r < s \le \ell$): $B_i = 0$ for $i < r$, $B_i = 1$ for $r \le i < s$, and $B_i = 2$ for $i \ge s$ (where $q^2 - q^2 = 0$), so $e(2,\alpha,e_r+e_s) = A_{r-1}(q^2-1) + (A_{s-1} - A_{r-1} - 1)(q^2-q)$, and $\qbin{2}{e_r+e_s, 0} = \frac{1-t^{q^2-1}}{1-t^{q-1}} = \sum_{k=0}^{q} t^{k(q-1)}$. Thus $t^{e(2,\alpha,e_r+e_s)} \qbin{2}{e_r+e_s,0} = \sum_{k=0}^{q} t^{\deg(c_{r,s,k})}$.
+  \item $\beta = 2e_r$ ($1 \le r \le \ell$ with $\alpha_r \ge 2$): $B_i = 0$ for $i < r$ and $B_i = 2$ for $i \ge r$, so $e(2,\alpha,2e_r) = A_{r-1}(q^2-1) = \deg(d_r)$ and $\qbin{2}{2e_r,0} = 1$.
+\end{enumerate}
+Summing these four contributions equals $\sum_{g \in \mathcal{B}_\alpha} t^{\deg(g)} = \Hilb\bigl(Q_2(n)^{P_\alpha}, t\bigr)$. This completes the proof of Theorem~\ref{thm:main13}. \qed
+
+\section{Proof of Corollary \texorpdfstring{\ref{cor:main14}}{1.4}}\label{sec:cor14}
+
+Setting $\alpha = (n)$ ($\ell = 1$) in Theorem~\ref{thm:main13} gives:
+\begin{itemize}
+  \item For $n = 1$: basis $\{b_0, \dots, b_q, a_1\} = \{1, x_1^{q-1}, \dots, x_1^{(q+1)(q-1)}\}$, giving the truncated polynomial ring $Q_2(1)^{\GL_1(\Fq)} \cong \Fq[u]/(u^{q+2})$ (Gorenstein, with $1$-dimensional socle $\mathrm{span}_{\Fq}\{a_1\}$).
+  \item For $n \ge 2$: basis $\{1, b_0, \dots, b_q, a_n\}$ of dimension $q + 3$, where $b_k = H_{n,k}(x_1,\dots,x_n)$ has degree $\bigl((n-1)q + k\bigr)(q-1)$ and $a_n$ has degree $n(q+1)(q-1)$ (the unique top degree in $Q_2(n)$).
+\end{itemize}
+For $n \ge 2$, every product $a_n g$ ($g \in \mathfrak{m}_{\mathrm{inv}}$) exceeds degree $n(q+1)(q-1)$ and hence vanishes. For $0 \le i \le j \le q$, we have
+\[
+\deg(b_i b_j) = \bigl(2(n-1)q + i + j\bigr)(q-1),
+\]
+and the identity $2(n-1)q + 2 = n(q+1) + (n-2)(q-1)$ gives the degree excess
+\begin{equation}\label{eq:deg-excess}
+\frac{\deg(b_i b_j) - \deg(a_n)}{q - 1} = (n - 2)(q - 1) - 2 + i + j.
+\end{equation}
+We analyze the four cases:
+\begin{enumerate}
+  \item \emph{$n = 2$ (all prime powers $q = p^e$).} Here $\deg(b_i b_j) = (2q + i + j)(q - 1)$ and $\deg(a_2) = (2q + 2)(q - 1)$.
+    \begin{itemize}
+      \item For $i + j \ge 3$, $\deg(b_i b_j) > \deg(a_2)$, so $b_i b_j = 0$.
+      \item For $(i,j) = (0,1)$, $\deg(b_0 b_1) = (2q+1)(q-1)$ is not the degree of any basis element of $Q_2(2)^{\GL_2(\Fq)}$ (whose degrees are $\{0, q, q+1, \dots, 2q, 2q+2\}(q-1)$), so $b_0 b_1 = 0$.
+      \item For $(i,j) = (0,0)$, in $b_0^2 = \sum_{t_1,t_2=0}^q x_1^{(t_1+t_2)(q-1)} x_2^{(2q-t_1-t_2)(q-1)}$, a term survives modulo $(x_1^{q^2}, x_2^{q^2})$ iff $q - 1 \le t_1 + t_2 \le q + 1$. The counts of pairs $(t_1, t_2) \in \{0,\dots,q\}^2$ with sum $q - 1, q, q + 1$ are $q, q + 1, q$ respectively, which reduce modulo $p$ to $0, 1, 0$. Hence $b_0^2 = x_1^{q(q-1)} x_2^{q(q-1)} = b_q$.
+      \item For $(i,j) = (0,2)$, $\deg(b_0 b_2) = \deg(a_2)$, and $[a_2](b_0 b_2)$ counts $(t_1, t_2)$ with $0 \le t_1 \le q$, $2 \le t_2 \le q$, and $t_1 + t_2 = q + 1$. For each $t_2 \in \{2,\dots,q\}$, $t_1 = q + 1 - t_2 \in \{1,\dots,q-1\}$ is valid, giving $q - 1 \equiv -1 \pmod{p}$ pairs. Thus $b_0 b_2 = -a_2$.
+      \item For $(i,j) = (1,1)$, $\deg(b_1^2) = \deg(a_2)$, and $[a_2](b_1^2)$ counts $(t_1, t_2) \in \{1,\dots,q\}^2$ with $t_1 + t_2 = q + 1$, giving $q \equiv 0 \pmod{p}$ pairs. Thus $b_1^2 = 0$.
+    \end{itemize}
+    The socle $\Soc = \{g \in \mathfrak{m}_{\mathrm{inv}} : g \mathfrak{m}_{\mathrm{inv}} = 0\}$ is $\mathrm{span}_{\Fq}\{b_1, a_2\}$ of dimension $2$ when $q = 2$, and $\mathrm{span}_{\Fq}\{a_2, b_1, b_3, \dots, b_q\}$ of dimension $q \ge 3$ when $q \ge 3$.
+
+  \item \emph{$(n,q) = (3,2)$.} By~\eqref{eq:deg-excess}, $\deg(b_i b_j) - \deg(a_3) = i + j - 1$. Thus $b_i b_j = 0$ for $i + j \ge 2$; $\deg(b_0^2) = 8$ is not a basis degree (the basis degrees are $0, 4, 5, 6, 9$), so $b_0^2 = 0$; and $[a_3](b_0 b_1)$ counts $(i_1, i_2, i_3) \in \{0,1,2\}^3$ with sum $4$ and $3 - i_r \in \{0,1,2\}$ (i.e.\ $i_r \in \{1,2\}$), giving $\binom{3}{1} = 3 \equiv 1 \pmod{2}$, so $b_0 b_1 = a_3$. Here $\Soc = \mathrm{span}_{\Fq}\{b_2, a_3\}$ has dimension $2$.
+
+  \item \emph{$(n,q) = (3,3)$.} By~\eqref{eq:deg-excess}, $\deg(b_i b_j) - \deg(a_3) = 2(i + j)$, so $b_i b_j = 0$ for $i + j \ge 1$. For $(0,0)$, $[a_3](b_0^2)$ counts $(i_1, i_2, i_3) \in \{1,2,3\}^3$ with sum $6$; shifting $a_r = i_r - 1 \in \{0,1,2\}$ with sum $3$ yields $\binom{5}{2} - 3 = 7 \equiv 1 \pmod{3}$, so $b_0^2 = a_3$. Here $\Soc = \mathrm{span}_{\Fq}\{b_1, b_2, b_3, a_3\}$ has dimension $4$.
+
+  \item \emph{Remaining cases ($n \ge 3$).} If $(n-2)(q-1) > 2$, then~\eqref{eq:deg-excess} is strictly positive for all $0 \le i \le j \le q$, so $b_i b_j = 0$. The only remaining pair with $n \ge 3$ is $(n,q) = (4,2)$, where~\eqref{eq:deg-excess} equals $i + j$, so $b_i b_j = 0$ for $i + j \ge 1$; for $(0,0)$, $[a_4](b_0^2)$ counts $(i_1, i_2, i_3, i_4) \in \{1,2\}^4$ with sum $6$, giving $\binom{4}{2} = 6 \equiv 0 \pmod{2}$, so $b_0^2 = 0$. Thus $\mathfrak{m}_{\mathrm{inv}}^2 = 0$ and $\Soc = \mathfrak{m}_{\mathrm{inv}}$ has dimension $q + 2 \ge 4$.
+\end{enumerate}
+Since a finite-dimensional graded-connected commutative $\Fq$-algebra is a zero-dimensional local ring, it is Gorenstein if and only if its socle has $\Fq$-dimension $1$. The counts above show $\dim_{\Fq} \Soc \ge 2$ for every $n \ge 2$ and $\dim_{\Fq} \Soc = 1$ for $n = 1$. \qed
+
+\begin{remark}
+In Goyal~\cite[Section~4]{Goyal2018}, the proof of Case~2 contains a minor notational typo ($j < r \le i$ in place of $j \le A_{r-1} < i$), and the illustrative polynomial $b_{3,1}$ in the example for $(q,n,m,\alpha) = (3,6,2,(2,1,3))$ omits a factor of $x_5^2$ in its final term ($x_4^2 x_6^6$ for $x_4^2 x_5^2 x_6^6$). Neither affects the statement of the conjecture resolved by Theorem~\ref{thm:main13}.
+\end{remark}
+
+\appendix
+
+\section{Verification Artifacts and Lean 4.36.0 Declaration Inventory}\label{app:verification}
+
+\sloppy
+
+The repository accompanies the unconditional analytical proofs above with three independent, strictly separated verification layers.
+
+\subsection{Exact zero-float Python verification}
+The scripts \texttt{scripts/verify\_zero\_float.py} and \texttt{tests/test\_invariants.py} use strictly exact integer and finite-field arithmetic (verified by \texttt{scripts/check\_ast\_zero\_float.py} with AST counts $(0,0,0)$ for float literals, float/complex calls, and floating-point imports). All 7 \texttt{pytest -W error} tests pass:
+\begin{itemize}
+  \item \emph{Theorem~\ref{thm:main11} identity and $T_\lambda$-invariance:} verified for all $45$ pairs $(q, k)$ across $q \in \{2,3,4,5,7,8,9\}$ (including non-prime $\mathbb{F}_4 = \mathbb{F}_2[u]/(u^2+u+1)$, $\mathbb{F}_8 = \mathbb{F}_2[u]/(u^3+u+1)$, and $\mathbb{F}_9 = \mathbb{F}_3[u]/(u^2+1)$) and all $\lambda \in \Fq$.
+  \item \emph{Theorems~\ref{thm:main12} and~\ref{thm:main13} exact linear-algebra equality:} full invariant-space nullity over exact $\Fq$ matches $\mathrm{span}_{\Fq}(\mathcal{B}_\alpha)$ and the LRS $(q,t)$-multinomial polynomial~\eqref{eq:lrs-para} in all $20$ cases covering all compositions $\alpha$ for $(q,n) \in \{(2,1),(2,2),(2,3),(3,1),(3,2),(3,3),(4,1),(4,2),(5,1),(5,2)\}$.
+  \item \emph{Exact $(q,t)$-multinomial polynomial identity:} verified in $\mathbb{Z}[t]$ across all $504$ pairs $(q,\alpha)$ with $q \in \{2,3,4,5,7,8,9,11\}$ and $1 \le |\alpha| \le 6$, together with the $t = 1$ dimension formula.
+  \item \emph{Corollary~\ref{cor:main14} multiplication table:} verified for all $89$ pairs $(k_1, k_2)$ with $0 \le k_1 \le k_2 \le q$ across $(q,n) \in \{(2,2),(2,3),(2,4),(3,2),(3,3),(4,2),(4,3),(5,2)\}$.
+\end{itemize}
+
+\subsection{High-precision \texorpdfstring{\texttt{mpmath}}{mpmath} check}
+The script \texttt{scripts/hp\_check.py} evaluates the rational function~\eqref{eq:lrs-para} directly at $t \in \{1/2, 1/3, 2/3, 3/5, 5/7\}$ at 60-digit precision against the exact \texttt{Fraction} evaluation of $\sum_{g \in \mathcal{B}_\alpha} t^{\deg(g)}$ across all $775$ triples $(q,\alpha,t)$ with $q \in \{2,3,4,5,7\}$ and $1 \le |\alpha| \le 5$, achieving maximum absolute error $6.223 \times 10^{-61}$.
+
+\subsection{Pure-\texorpdfstring{\texttt{Init}}{Init} Lean 4.36.0 formalization}
+The module \texttt{lean/GoyalLRS.lean} imports zero external libraries (Pure-\texttt{Init} only), compiles with \texttt{warningAsError = true} via \texttt{lake build}, passes independent kernel re-checking via \texttt{leanchecker} (\texttt{fresh} mode), and is audited by \texttt{lean/AuditAxioms.lean}. Table~\ref{tab:lean-audit} lists all 42 audited declarations verbatim together with their exact axiom footprints (every declaration uses a subset of $\{\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}\}$). Note explicitly that \texttt{GoyalLRS.lean} formalizes the supporting arithmetic, degree, cardinality, symmetry-reduction, multiplication-threshold, and finite kernel-checked polynomial-identity lemmas listed below; it does not formalize the full group-theoretic invariant-ring quotient $Q_2(n)^{P_\alpha}$ or the complete spanning proof of Theorem~\ref{thm:main12} in Lean.
+
+\begin{table}[ht]
+\centering
+\scriptsize
+\caption{Complete audit of all 42 declarations in \texttt{lean/GoyalLRS.lean} (Lean~4.36.0, Pure-\texttt{Init}).}
+\label{tab:lean-audit}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lll@{}}
+\toprule
+Declaration & Scope & Axioms \\
+\midrule
+\texttt{thm\_q2\_sub\_1\_fact} & $\forall q \ge 1$, $q^2-1=(q+1)(q-1)$ & \texttt{propext, Quot.sound} \\
+\texttt{thm\_q\_mul\_sub\_1\_lt\_q2\_sub\_1} & $\forall q \ge 2$, $q(q-1) < q^2-1$ & \texttt{propext, Quot.sound} \\
+\texttt{thm\_step4\_exp\_bound} & $\forall q \ge 2$, $q(q-1)+1 < q^2$ & \texttt{propext, Quot.sound} \\
+\texttt{thm\_step5\_exp\_bound} & $\forall q \ge 1$, $q(q-1)+(q-1)=q^2-1$ & \texttt{propext, Quot.sound} \\
+\texttt{thm\_base\_exp\_eq} & $\forall 1 \le b \le q$, $(b-1)q+(q-b)=b(q-1)$ & \texttt{propext, Quot.sound} \\
+\texttt{thm\_pow\_mono\_lt} & $\forall p \ge 2, u < e$, $p^u \le p^{e-1}$ & \texttt{propext, Quot.sound} \\
+\texttt{thm\_base\_digit\_bound} & $\forall p \ge 2, e \ge 1, u < e, p^e \ge 3$, $p^u < p^e-1$ & \texttt{propext, Quot.sound} \\
+\texttt{thm\_step7\_x\_exp\_bound} & $\forall q \ge 2, s < q$, $q(q-1)+s < q^2$ & \texttt{propext, Quot.sound} \\
+\texttt{thm\_two\_var\_deg\_match} & $\forall t \le r \le q$, degree match for $H_{2,k}$ & \texttt{propext, Quot.sound} \\
+\texttt{thm\_two\_var\_trunc\_bound} & $\forall q \ge 2, u+2 \le k$, $(q+k-u)(q-1) \ge q^2$ & \texttt{propext, Quot.sound} \\
+\texttt{thm\_two\_var\_boundary\_eq} & $\forall q,k \ge 1$, $(q+k-(k-1))(q-1)=q^2-1$ & \texttt{propext, Quot.sound} \\
+\texttt{thm\_n\_geom\_sum\_deg} & $\forall q \ge 1$, degree rewrite of $Y_{a,b;k}$ & \texttt{propext, Quot.sound} \\
+\texttt{thm\_n2\_k\_overlap\_deg} & $\forall a < b$, $\deg(Y_{a,b;q})=\deg(Y_{a,b+1;0})$ & \texttt{propext, Quot.sound} \\
+\texttt{thm\_H\_inner\_range} & $\forall m \ge 3$, inner index $s \ge q$ & \texttt{propext, Quot.sound} \\
+\texttt{thm\_degA\_eq\_expLRS} & $\forall q,\alpha$, $\deg(a_n) = e(2,\alpha,0)$ & \texttt{propext} \\
+\texttt{expLRS\_tail\_B2} & $\forall q,\alpha$, tail contribution is $0$ for $B=2$ & \texttt{propext} \\
+\texttt{expLRS\_tail\_B1} & $\forall q,\alpha$, tail contribution for $B=1$ & \texttt{propext} \\
+\texttt{thm\_degB\_eq\_expLRS} & $\forall q,k,\alpha,r$, $\deg(b_{r,k}) = e(2,\alpha,e_r)+k(q-1)$ & \texttt{propext, Quot.sound} \\
+\texttt{thm\_degC\_eq\_expLRS} & $\forall q,k,\alpha,r<s$, $\deg(c_{r,s,k}) = e(2,\alpha,e_r+e_s)+k(q-1)$ & \texttt{propext, Quot.sound} \\
+\texttt{thm\_degD\_eq\_expLRS} & $\forall q,\alpha,r$, $\deg(d_r) = e(2,\alpha,2e_r)$ & \texttt{propext} \\
+\texttt{dvd\_two\_mul\_succ} & $\forall k$, $2 \mid k(k+1)$ & \texttt{propext} \\
+\texttt{thm\_countPairs\_eq\_choose2} & $\forall n$, $\#\{(a,b):0\le a<b\le n\}=\binom{n+1}{2}$ & \texttt{propext, Quot.sound} \\
+\texttt{thm\_dimBorel\_card} & $\forall n,q$, $|\mathcal{B}_n| = 1 + \binom{n+1}{2}(q+1)$ & \texttt{propext, Quot.sound} \\
+\texttt{countGe2\_replicate\_one} & $\forall n$, $\#\{a \in 1^n : a \ge 2\} = 0$ & \texttt{propext} \\
+\texttt{thm\_dimParabolic\_eq\_Borel\_of\_all\_ones} & $\forall n,q$, $|\mathcal{B}_{(1^n)}| = |\mathcal{B}_n|$ & \texttt{propext} \\
+\texttt{thm\_dimParabolic\_gl\_one} & $\forall q$, $|\mathcal{B}_{(1)}| = q+2$ & \texttt{propext, Quot.sound} \\
+\texttt{thm\_dimParabolic\_gl\_ge2} & $\forall n \ge 2, q$, $|\mathcal{B}_{(n)}| = q+3$ & \texttt{propext, Quot.sound} \\
+\texttt{mem\_partialSumsFrom\_ge} & Lower bound for partial sums & \texttt{propext, Quot.sound} \\
+\texttt{thm\_perm\_kills\_non\_partial\_sum} & Step~1 non-partial-sum exclusion & \texttt{propext, Quot.sound} \\
+\texttt{thm\_perm\_b\_survival} & Step~2 exact survival iff for $d_u$ & \texttt{propext, Quot.sound} \\
+\texttt{thm\_d\_disjoint\_from\_bc} & Disjointness of $d_u$ from $b_{r,k}, c_{r,s,k}$ & \texttt{propext, Quot.sound} \\
+\texttt{thm\_gl\_mul\_threshold} & $\forall n,q \ge 2$, $n(q+1)<2(n-1)q \iff 2<(n-2)(q-1)$ & \texttt{propext, Classical.choice, Quot.sound} \\
+\texttt{thm\_gl\_b0\_sq\_q\_eq\_2\_n\_4} & $\binom{4}{2} \bmod 2 = 0$ (finite check) & none \\
+\texttt{thm\_gl\_b0\_sq\_q\_eq\_3\_n\_3} & $(\binom{5}{2}-3) \bmod 3 = 1$ (finite check) & none \\
+\texttt{thm\_gl\_b0\_b1\_q\_eq\_2\_n\_3} & $\binom{3}{1} \bmod 2 = 1$ (finite check) & none \\
+\texttt{thm\_gl\_n2\_b0\_b2\_coeff} & $\forall q \ge 1$, $(q-1)+1 = q$ & \texttt{propext} \\
+\texttt{thm\_h2k\_identity\_check\_q2} & Thm.~\ref{thm:main11} identity, $q=2$ (\texttt{decide}) & none \\
+\texttt{thm\_h2k\_identity\_check\_q3} & Thm.~\ref{thm:main11} identity, $q=3$ (\texttt{decide}) & none \\
+\texttt{thm\_h2k\_identity\_check\_q4} & Thm.~\ref{thm:main11} identity, $q=4$ (\texttt{decide}) & none \\
+\texttt{thm\_h2k\_invariant\_check\_q2} & $T$-invariance of $H_{2,k}$, $q=2$ (\texttt{decide}) & none \\
+\texttt{thm\_h2k\_invariant\_check\_q3} & $T$-invariance of $H_{2,k}$, $q=3$ (\texttt{decide}) & none \\
+\texttt{thm\_h2k\_invariant\_check\_q4} & $T$-invariance of $H_{2,k}$, $q=4$ (\texttt{decide}) & none \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+\fussy
+
+\begin{thebibliography}{9}
+
+\bibitem{DS2020}
+C.~Drescher and A.~V.~Shepler,
+\emph{Invariants of polynomials mod Frobenius powers},
+J.~Algebra \textbf{556} (2020), 908-935, MR4088444.
+
+\bibitem{Goyal2018}
+P.~Goyal,
+\emph{Invariant theory of finite general linear groups modulo Frobenius powers},
+Comm.\ Algebra \textbf{46} (2018), no.~10, 4511-4529,
+\href{https://arxiv.org/abs/1701.06329}{arXiv:1701.06329}.
+
+\bibitem{HHN2024}
+L.~M.~Ha, N.~D.~H.~Hai, and N.~V.~Nghia,
+\emph{A proof of the Lewis, Reiner and Stanton conjecture for the Borel subgroup},
+Trans.\ Amer.\ Math.\ Soc.\ (2024),
+\href{https://arxiv.org/abs/2407.14339}{arXiv:2407.14339}.
+
+\bibitem{HHN2025}
+L.~M.~Ha, N.~D.~H.~Hai, and N.~V.~Nghia,
+\emph{On modular invariants of truncated polynomial rings in low ranks},
+J.~Algebra (2025),
+\href{https://arxiv.org/abs/2408.16250}{arXiv:2408.16250}.
+
+\bibitem{HHN2025b}
+L.~M.~Ha, N.~D.~H.~Hai, and N.~V.~Nghia,
+\emph{On modular invariants of the truncated polynomial ring in rank four},
+preprint (2025),
+\href{https://arxiv.org/abs/2510.11464}{arXiv:2510.11464}.
+
+\bibitem{LRS2017}
+J.~B.~Lewis, V.~Reiner, and D.~Stanton,
+\emph{Invariants of $\GL_n(\Fq)$ in polynomials modulo Frobenius powers},
+Proc.\ Roy.\ Soc.\ Edinburgh Sect.\ A \textbf{147} (2017), no.~4, 831-873,
+\href{https://arxiv.org/abs/1403.6521}{arXiv:1403.6521}.
+
+\bibitem{RS2010}
+V.~Reiner and D.~Stanton,
+\emph{$(q,t)$-analogues and $\GL_n(\Fq)$},
+J.~Algebraic Combin.\ \textbf{31} (2010), no.~3, 411-454.
+
+\end{thebibliography}
+
+\end{document}

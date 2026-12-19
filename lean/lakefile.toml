@@ -1,0 +1,17 @@
+name = "goyal-lrs-frobenius-m2"
+version = "1.0.0"
+defaultTargets = ["GoyalLRS", "AuditAxioms"]
+
+[[lean_lib]]
+name = "GoyalLRS"
+roots = ["GoyalLRS"]
+leanOptions = [
+  { name = "warningAsError", value = true }
+]
+
+[[lean_lib]]
+name = "AuditAxioms"
+roots = ["AuditAxioms"]
+leanOptions = [
+  { name = "warningAsError", value = true }
+]
